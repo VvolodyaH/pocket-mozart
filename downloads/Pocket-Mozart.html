@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Mozart · APK download</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;min-height:100svh;display:grid;place-items:center;background:#faf6ee;color:#33283c;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100%,520px)}h1{font:bold clamp(36px,8vw,54px)/1.1 Georgia,serif;margin:8px 0 16px}
+small{font-weight:650;color:#9e2438;letter-spacing:.07em}button,a{font:inherit;font-weight:650}
+button,a[download]{border:0;border-radius:12px;width:100%;display:block;text-align:center;padding:15px 10px;background:#a32838;color:white;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.62}a{color:#9e2438}code{overflow-wrap:anywhere;font-size:13px}
+[hidden]{display:none}footer{margin-top:32px;font-size:14px}
+</style>
+<main>
+<small>ANDROID 8.0+ &nbsp; · &nbsp; 21.6 MiB</small>
+<h1>Pocket Mozart</h1>
+<p>Get the signed 2.9.0-beta.3 widget. This page joins two files from the Pocket Mozart GitHub repository on your device and verifies the APK before you save it.</p>
+<button id="prepare">Prepare APK</button>
+<a id="save" hidden download="Pocket-Mozart-2.9-beta.3.apk">Save APK</a>
+<p id="status" role="status"></p>
+<details><summary>Expected SHA-256</summary>
+<code id="digest">a0e97929fa0f92de55f507dcb1b49b600a6e4cf0a38aeb72ffd6341745c173a8</code></details>
+<footer><a href="https://github.com/VvolodyaH/pocket-mozart">View on GitHub</a></footer>
+</main>
+<script>
+const start=document.querySelector('#prepare'),save=document.querySelector('#save'),message=document.querySelector('#status');
+const base='https://raw.githubusercontent.com/VvolodyaH/pocket-mozart/refs/heads/main/downloads/widget/';
+start.onclick=async()=>{
+  start.disabled=true;
+  try {
+    const data=new Uint8Array(22697200);
+    let at=0;
+    for(const n of [1,2]){
+      message.textContent='Getting part '+n+' of 2 from GitHub…';
+      const response=await fetch(base+'part-'+n,{credentials:'omit'});
+      if(!response.ok)throw Error('Download failed');
+      const part=new Uint8Array(await response.arrayBuffer());
+      data.set(part,at);
+      at+=part.length;
+    }
+    message.textContent='Checking the APK…';
+    const sha=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+    const hash=Array.from(sha,v=>v.toString(16).padStart(2,'0')).join('');
+    if(at!==data.length||hash!==document.querySelector('#digest').textContent)throw Error('Checksum mismatch');
+    save.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.android.package-archive'}));
+    save.hidden=false;
+    start.hidden=true;
+    message.textContent='Verified. Save the APK and open it to install Pocket Mozart Beta.';
+  }catch(e){
+    message.textContent='Could not download and verify the APK. Open this page in Chrome with an internet connection and try again.';
+    start.disabled=false;
+  }
+};
+</script>
+</html>
